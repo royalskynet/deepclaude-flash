@@ -64,7 +64,7 @@ export DC_CLASSIFIER_MODE="${DC_CLASSIFIER_MODE:-allow}"
 # Per-machine egress proxy (M2: direct opencode.ai times out, 2026-11-05 → tw-relay).
 # config/ is untracked, so the file stays machine-local; absent/empty = direct.
 # Node only honors these with NODE_USE_ENV_PROXY=1.
-_egress="$(cat "$DC_HOME/config/egress-proxy" 2>/dev/null | tr -d '[:space:]')"
+_egress="$( { cat "$DC_HOME/config/egress-proxy" 2>/dev/null || true; } | tr -d '[:space:]')"
 if [[ -n "${DC_EGRESS_PROXY-$_egress}" ]]; then
     export HTTPS_PROXY="${DC_EGRESS_PROXY-$_egress}" NODE_USE_ENV_PROXY=1
     export NO_PROXY="127.0.0.1,localhost,::1"
