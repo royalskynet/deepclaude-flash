@@ -222,7 +222,22 @@ else
     sleep 1
   done
 fi
-cat "$DEEP_TASK_DIR/$EPOCH.out"
-exit "$(cat "$DEEP_TASK_DIR/$EPOCH.rc")"
+OUT="$DEEP_TASK_DIR/$EPOCH.out"
+RC="$DEEP_TASK_DIR/$EPOCH.rc"
+rc="$(cat "$RC" 2>/dev/null)"
+case "$rc" in
+  ''|*[!0-9]*)
+    echo "deep-run: missing or invalid rc file: $RC; using rc=70" >&2
+    if [ -f "$OUT" ]; then
+      echo "deep-run: tail of $OUT:" >&2
+      tail -n 80 "$OUT"
+    else
+      echo "deep-run: output file missing: $OUT" >&2
+    fi
+    exit 70
+    ;;
+esac
+cat "$OUT"
+exit "$rc"
 }
 main "$@"

@@ -173,6 +173,23 @@ jout=$(JUDGE_RC=2 HOME="$tmp/home" CREDS_DIR="$tmp/home/.creds" WLOG="$tmp/wnone
   "$HERE/deep-run" "$tmp/task.md" "$tmp/work" 2>&1); jrc=$?
 check "judge rc=2 cannot silently pass" '[ "$jrc" = 2 ] && grep -q "VERIFY_FAIL rc=2" <<< "$jout"'
 
+# rc 檔缺失不能落成 bash 的空 exit（rc=255）。用 production deep-run 的測試副本
+# 搭配一支不寫 rc 的假 inner；副本是必要的，因為 deep-run 固定找同目錄的 inner。
+mkdir -p "$tmp/norc"
+cp "$HERE/deep-run" "$tmp/norc/deep-run"
+cat > "$tmp/norc/deep-run-inner" <<'NORCSTUB'
+#!/usr/bin/env bash
+DC_HOME="${DC_HOME:-$HOME/.deepclaude}"
+printf 'norc-tail-marker\n' > "$DC_HOME/work/.deep/$4.out"
+exit 0
+NORCSTUB
+chmod +x "$tmp/norc/deep-run-inner"
+nout=$(HOME="$tmp/home" CREDS_DIR="$tmp/home/.creds" WLOG="$tmp/wnorc.log" HTTPS_PROXY="" \
+  STUB_ARGV="$tmp/argvnorc" STUB_ENV="$tmp/envnorc" DEEP_NO_TMUX=1 \
+  "$tmp/norc/deep-run" "$tmp/task.md" "$tmp/work" 2>&1); nrc=$?
+check "missing inner rc ⇒ explicit rc=70 and .out tail" \
+  '[ "$nrc" = 70 ] && grep -q "missing or invalid rc" <<< "$nout" && grep -q "norc-tail-marker" <<< "$nout"'
+
 # R6 (a): default mode must detach the model run into a private tmux session. A fake
 # `tmux` (earlier on PATH than the real one, since deep-run prepends ~/.local/bin)
 # records argv instead of actually creating a session. DEEP_NO_TMUX is unset.

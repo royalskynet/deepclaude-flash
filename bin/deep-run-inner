@@ -47,6 +47,15 @@ RC="$DC_HOME/work/.deep/$EPOCH.rc"
 : > "$OUT"; : > "$RC"
 
 {
+  write_rc_on_exit() {
+    local erc=$?
+    if [ ! -s "$RC" ]; then
+      [ "$erc" -eq 0 ] && erc=70
+      printf '%s' "$erc" > "$RC" 2>/dev/null || true
+    fi
+  }
+  trap write_rc_on_exit EXIT
+
   cd "$d" || { echo 2 > "$RC"; exit 2; }
   # R2: hash BEFORE the model runs — copy and original are identical at this point.
   orig_hash=$(shasum -a 256 "$copy" | cut -d' ' -f1)
